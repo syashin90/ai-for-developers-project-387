@@ -70,6 +70,8 @@ async function readPageTheme(page) {
     return { ...body, heading: headingColor };
 }
 
+// Opaque colors are required: translucent backgrounds and text make the
+// WCAG contrast calculation ambiguous, so reject them before luminance.
 function expectLilacTheme(theme) {
     const background = parseCssColor(theme.background);
     expect(background.a, "body background must be opaque").toBe(1);
