@@ -11,6 +11,8 @@ This repository is the continuation of [`syashin90/ai-for-developers-project-386
 - Original decisions: [docs/adr/](https://github.com/syashin90/ai-for-developers-project-386/tree/main/docs/adr) and [wayfinder map](https://github.com/syashin90/ai-for-developers-project-386/blob/main/.scratch/wayfinder/map.md)
 - Local copies: [`GLOSSARY.md`](GLOSSARY.md), [`docs/specs/booking.md`](docs/specs/booking.md), [`docs/adr/`](docs/adr/).
 
+`.scratch/wayfinder/` is historical source material from project 386. Its hardcoded issue numbers (8–18) belong to the first project and collide with PRs/issues in this repository; do not sync it into 387 issues.
+
 ## Agent skills
 
 ### Issue tracker
@@ -101,7 +103,7 @@ docs/             requirements, specs, ADRs
 REVIEW.md         independent review criteria
 .github/          workflows and pull request template
 .opencode/agents/ project agents
-scripts/          review limit and tracker scripts
+scripts/          review limit script and its test
 ```
 
 ## Generated files
