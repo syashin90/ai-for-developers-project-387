@@ -212,6 +212,8 @@ Render MCP использует API-ключ через env, потому что
 
 Релизы ведёт `release-please` при пуше в `main`: собирает changelog и версию из Conventional Commits. Workflow — [`.github/workflows/release-please.yml`](.github/workflows/release-please.yml). Он берёт токен из `RELEASE_PLEASE_TOKEN`, затем из `OPENCODE_GITHUB_TOKEN`, затем из `GITHUB_TOKEN`. Если используется только `GITHUB_TOKEN`, включите в настройках репозитория **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**.
 
+CI дополнительно сверяет заголовок release-PR с версией в начале `CHANGELOG.md`: если release-please обновит ветку, а заголовок останется старым, PR не пройдёт проверку и после мержа не возникнет конфликт `Release already_exists` с уже существующим тегом.
+
 Дополнительные команды:
 
 ```bash

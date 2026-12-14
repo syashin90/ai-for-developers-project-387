@@ -43,6 +43,18 @@ jobs:
             exit 1
           fi
 
+      - name: Check release PR title
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release-please--branches--main'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          version="$(grep -m1 '^## \[' CHANGELOG.md | sed -E 's/^## \[([^]]+)\].*/\1/')"
+          expected="chore(main): release ${version}"
+          if [ "$PR_TITLE" != "$expected" ]; then
+            echo "::error::Release PR title must match CHANGELOG version: expected '$expected', got '$PR_TITLE'"
+            exit 1
+          fi
+
       - name: Test workflow scripts
         run: bash scripts/test-check-pr-run-limit.sh
 
