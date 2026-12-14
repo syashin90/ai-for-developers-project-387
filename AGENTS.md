@@ -29,6 +29,13 @@ Single-context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`. See `docs/age
 
 The repository uses OpenCode GitHub Action workflows for issue triage, implementation, independent review and a scheduled audit. They run with `use_github_token: true` instead of a GitHub App; the scenarios, required secrets and the difference from an installed App are documented in `README.md` under «Агенты в GitHub». The project agents live in `.opencode/agents/`.
 
+| Command | Where | What it does |
+|---|---|---|
+| `/oc <request>` or `/opencode <request>` | Issue or PR comment | Runs the `implement` agent: answer, branch, commits, PR. |
+| New issue | GitHub Issues | Runs the `spec` agent and creates linked tasks. |
+| PR opened / ready for review | Pull request | Runs the `review` agent and leaves findings. |
+| Actions → **OpenCode audit** → **Run workflow** | Actions tab | Runs the `audit` agent manually; the same job runs weekly. |
+
 OpenCode note: `implement-spec` and `setup-matt-pocock-skills` set `metadata.opencode/autoinvoke: true` so they stay visible in the skill catalog after installation.
 
 ## Stack

@@ -1,3 +1,14 @@
+# Independent pull-request review.
+#
+# The workflow runs only for human PRs that are not drafts. Triggering on
+# `opened` and `ready_for_review` (not every synchronize) plus a concurrency
+# group keeps the number of model runs bounded.
+#
+# Token mode (`use_github_token: true`): the runner token is enough to read the
+# diff and publish review comments, so the workflow uses `contents: read` and
+# never persists checkout credentials. `id-token: write` is kept for the
+# standard OIDC mode.
+
 name: OpenCode review
 
 on:
@@ -6,21 +17,26 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
   issues: write
-
-concurrency:
-  group: opencode-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  id-token: write
 
 jobs:
   review:
-    if: github.event.pull_request.draft == false
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.sender.type != 'Bot' &&
+      github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write
       issues: write
+      id-token: write
+    concurrency:
+      group: opencode-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - name: Check OpenCode secret
         id: key
@@ -52,9 +68,12 @@ jobs:
           model: ${{ vars.OPENCODE_REVIEW_MODEL || vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
           agent: review
           use_github_token: true
+          share: false
           prompt: |
             Проведи независимое ревью этого pull request в чистом контексте.
-            Проверь соответствие специи и ADR, доменные правила, тесты,
-            сгенерированные файлы, миграции и отсутствие секретов.
+            Прочитай AGENTS.md, GLOSSARY.md, docs/specs/booking.md,
+            docs/agents/issue-tracker.md, релевантные ADR и issue, на который
+            ссылается PR. Проверь соответствие спецификации, доменные правила,
+            тесты, сгенерированные файлы, миграции и отсутствие секретов.
             Не меняй код. Оставь находки по серьёзности с путями и строками.
             Если находок нет, явно перечисли, что проверил.

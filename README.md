@@ -113,20 +113,36 @@ CI вызывается на каждый push и pull request: [`.github/workfl
 
 GitHub App на репозиторий **не установлен**. Вместо него настроен другой агент с теми же сценариями — OpenCode GitHub Action с `use_github_token: true` и проектными агентами из [`.opencode/agents/`](.opencode/agents/). Сценарии повторяют этап «Агенты в GitHub»:
 
-| Сценарий | Триггер | Workflow | Результат |
-|---|---|---|---|
-| Спецификация и задачи | новый issue | [`.github/workflows/opencode-triage.yml`](.github/workflows/opencode-triage.yml) | связанные issues и критерии приёмки |
-| Реализация | комментарий `/oc ...` в issue или PR | [`.github/workflows/opencode.yml`](.github/workflows/opencode.yml) | ветка, коммиты и pull request |
-| Независимое ревью | PR открыт или готов к ревью | [`.github/workflows/opencode-review.yml`](.github/workflows/opencode-review.yml) | замечания в PR без правок кода |
-| Аудит по расписанию | cron `0 9 * * 1` или ручной запуск | [`.github/workflows/opencode-audit.yml`](.github/workflows/opencode-audit.yml) | не более одного нового issue без дублей |
+| Workflow | Событие и запуск | Права | Модель | Результат |
+|---|---|---|---|---|
+| [`opencode.yml`](.github/workflows/opencode.yml) | `issue_comment`, `pull_request_review_comment`, `types: [created]`; команда `/oc` или `/opencode` от владельца, участника, коллаборатора или контрибьютора | `contents: write`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_MODEL` или `opencode/deepseek-v4.1-flash-free` | ответ в issue/PR, ветка, коммиты и pull request |
+| [`opencode-triage.yml`](.github/workflows/opencode-triage.yml) | `issues`, `types: [opened]`; только issue от человека | `contents: read`, `issues: write`, `id-token: write` | та же | спецификация, критерии приёмки и связанные issues |
+| [`opencode-review.yml`](.github/workflows/opencode-review.yml) | `pull_request`, `opened` и `ready_for_review`; только не-draft PR от человека | `contents: read`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_REVIEW_MODEL`, `OPENCODE_MODEL` или та же | независимые замечания в PR без правок кода |
+| [`opencode-audit.yml`](.github/workflows/opencode-audit.yml) | `schedule` (`0 9 * * 1`) и `workflow_dispatch`; ручной запуск не от бота | `contents: read`, `issues: write`, `id-token: write` | `OPENCODE_AUDIT_MODEL`, `OPENCODE_MODEL` или та же | не более одного нового issue по находкам, без дублей |
 
-### Чем это отличается от GitHub App
+Команды вызова зафиксированы явно: `mentions: '/oc,/opencode'` в `opencode.yml`. В остальных workflow комментария-триггера нет, поэтому `mentions` не применяется.
 
-- **Установка.** GitHub App не устанавливается на репозиторий. Вместо OIDC-обмена токеном приложения используется `use_github_token: true` и токен `OPENCODE_GITHUB_TOKEN` (fine-grained PAT) или встроенный `GITHUB_TOKEN`.
-- **Права.** Они задаются `permissions` workflow и scope токена, а не настройками установленного App.
-- **Автор действий.** Комментарии и PR идут от `github-actions[bot]` или владельца PAT, а не от бота приложения.
-- **Цепочки.** Встроенный `GITHUB_TOKEN` не запускает следующие workflow. Для цепочек нужен PAT в `OPENCODE_GITHUB_TOKEN`; без него аудит и триаж остаются одиночными запусками.
-- **Решение о мерже.** Остаётся за человеком: ревью-агент только оставляет замечания и не мержит.
+### Безопасность и ограничения
+
+- **События.** У комментариев указан `types: [created]`; правки и удаления комментариев агента не будят.
+- **Доверенный участник.** `opencode.yml` запускается только при `author_association` = `OWNER`, `MEMBER`, `COLLABORATOR` или `CONTRIBUTOR`. В открытом репозитории иначе любой мог бы тратить минуты Actions и лимит модели.
+- **Боты.** Условия `sender.type != 'Bot'` и `comment.user.type != 'Bot'` не дают агенту отвечать на свой же ответ и не запускают триаж на issue от release-please/Dependabot.
+- **Форки.** PR из недоверенных форков не получают секреты репозитория; агент не сможет потратить `OPENCODE_API_KEY` или писать токеном.
+- **Тайм-ауты.** У заданий заданы `timeout-minutes`: 15 для комментария, триажа и ревью, 20 для аудита.
+- **Параллельность.** У комментария, триажа и ревью `cancel-in-progress: true`; у аудита — `false`, чтобы ручной запуск не дублировал плановый.
+- **`id-token: write`.** Присутствует во всех workflow. В текущем token-режиме (`use_github_token: true`) OIDC-обмен не выполняется, но permission уже готов для стандартного режима.
+- **`persist-credentials: false`.** Стоит у всех `actions/checkout`: токен раннера не остаётся в `.git/config`. В `opencode.yml` push настраивается отдельным inline `credential.helper`, который берёт токен из `env` в момент git-операции.
+- **`share: false`.** Во всех workflow сессия агента не публикуется: в публичном репозитории дефолт OpenCode — `share: true`, а в сессии видны вывод команд и фрагменты кода.
+- **Ключ модели.** Лежит только в GitHub Secrets (`OPENCODE_API_KEY`); в файлах репозитория его нет.
+- **Мерж.** Решение остаётся за человеком: ревью-агент только оставляет замечания и не мержит.
+
+### Чем это отличается от стандартного режима с GitHub App
+
+- **Авторизация.** Сейчас используется token-режим: `use_github_token: true` и `GITHUB_TOKEN`/`OPENCODE_GITHUB_TOKEN`. GitHub App не устанавливается, OIDC-обмен не выполняется.
+- **Права.** В token-режиме права задаются `permissions` workflow и scope токена; для `/oc fix` нужен `contents: write`. В стандартном режиме приложение `opencode-agent` обменивает OIDC-токен на токен установки, а read-only заданиям достаточно `contents: read`, `id-token: write` и `persist-credentials: false` — эти настройки уже стоят в `opencode-triage.yml` и `opencode-review.yml`.
+- **Автор действий.** В token-режиме комментарии и PR идут от `github-actions[bot]` или владельца PAT; в стандартном режиме — от бота приложения.
+- **Цепочки.** Встроенный `GITHUB_TOKEN` не запускает следующие workflow. Для цепочек нужен PAT в `OPENCODE_GITHUB_TOKEN`; в стандартном режиме цепочки идут от identity приложения.
+- **Переход.** Установите GitHub App `opencode-agent`, уберите `use_github_token` из нужных workflow и оставьте `id-token: write`; `persist-credentials: false` уже задан. Для read-only заданий `contents: read` уже достаточно.
 
 ### Включение
 

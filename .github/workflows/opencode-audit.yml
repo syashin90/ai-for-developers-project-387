@@ -1,3 +1,13 @@
+# Scheduled repository audit.
+#
+# Runs once a week and on demand from the Actions tab. The agent reads the
+# repository and files at most one new issue; it never edits code.
+#
+# Token mode (`use_github_token: true`) keeps the audit working without the
+# OpenCode GitHub App. `contents: read` is enough because nothing is committed;
+# `id-token: write` is kept for the standard OIDC mode. Checkout never persists
+# the runner token.
+
 name: OpenCode audit
 
 on:
@@ -8,17 +18,28 @@ on:
 permissions:
   contents: read
   issues: write
-
-concurrency:
-  group: opencode-audit
-  cancel-in-progress: true
+  id-token: write
 
 jobs:
   audit:
+    # `schedule` has no bot sender. For manual runs, ignore bots and the agent
+    # itself so a dispatch cannot loop through the API.
+    if: >-
+      github.event_name == 'schedule' ||
+      (
+        github.event_name == 'workflow_dispatch' &&
+        github.event.sender.type != 'Bot' &&
+        github.actor != 'github-actions[bot]'
+      )
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       issues: write
+      id-token: write
+    concurrency:
+      group: opencode-audit
+      cancel-in-progress: false
     steps:
       - name: Check OpenCode secret
         id: key
@@ -37,6 +58,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Run OpenCode audit
         if: steps.key.outputs.enabled == 'true'
@@ -49,6 +71,7 @@ jobs:
           model: ${{ vars.OPENCODE_AUDIT_MODEL || vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
           agent: audit
           use_github_token: true
+          share: false
           prompt: |
             Проведи плановый аудит репозитория. Сначала проверь открытые issues,
             чтобы не создать дубликат. Если нашёл новую подтверждённую проблему,

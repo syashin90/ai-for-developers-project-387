@@ -1,3 +1,14 @@
+# Automatic triage of newly opened issues.
+#
+# The `issues` event has no comment to take instructions from, so `prompt` is
+# required. Only issues opened by a human are triaged; issues created by this
+# agent carry the `<!-- opencode-triaged -->` marker and are skipped.
+#
+# Token mode (`use_github_token: true`) keeps triage working without the
+# OpenCode GitHub App. The job only reads the repository and writes issues, so
+# `contents: read` is enough. `id-token: write` is kept for the standard OIDC
+# mode, and checkout never persists the runner token.
+
 name: OpenCode triage
 
 on:
@@ -7,20 +18,23 @@ on:
 permissions:
   contents: read
   issues: write
-
-concurrency:
-  group: opencode-triage-${{ github.event.issue.number }}
-  cancel-in-progress: true
+  id-token: write
 
 jobs:
   triage:
     if: >-
+      github.event.sender.type != 'Bot' &&
       github.event.issue.user.type != 'Bot' &&
       !contains(github.event.issue.body, '<!-- opencode-triaged -->')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       issues: write
+      id-token: write
+    concurrency:
+      group: opencode-triage-${{ github.event.issue.number }}
+      cancel-in-progress: true
     steps:
       - name: Check OpenCode secret
         id: key
@@ -39,6 +53,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Run OpenCode triage
         if: steps.key.outputs.enabled == 'true'
@@ -51,10 +66,12 @@ jobs:
           model: ${{ vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
           agent: spec
           use_github_token: true
+          share: false
           prompt: |
             Разбери это обращение по правилам проекта.
             Прочитай AGENTS.md, GLOSSARY.md, docs/requirements.md,
-            docs/specs/booking.md и релевантные ADR.
+            docs/specs/booking.md, docs/agents/issue-tracker.md,
+            docs/agents/triage-labels.md и релевантные ADR.
             Сформулируй короткую спецификацию с критериями приёмки и разбей
             работу на связанные GitHub issues. В начале тела каждой созданной
             задачи поставь маркер <!-- opencode-triaged -->.

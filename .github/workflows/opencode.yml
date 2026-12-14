@@ -1,3 +1,17 @@
+# Manual agent calls from issue/PR comments.
+#
+# Events are limited to `created` so edits and deletions do not wake the agent.
+# The job runs only when a trusted participant (owner, member, collaborator or
+# contributor) writes `/oc` or `/opencode`; bots are ignored to avoid a reply
+# loop. Fork pull requests do not receive repository secrets, so an untrusted
+# fork cannot spend the model key or write with the runner token.
+#
+# Token mode (`use_github_token: true`): the action authenticates with the
+# runner token or `OPENCODE_GITHUB_TOKEN` instead of exchanging an OIDC token
+# for the OpenCode GitHub App installation token. This is why `contents: write`
+# is needed for `/oc fix` to push a branch; `id-token: write` is kept so the
+# standard OIDC mode needs no permission change if the App is installed later.
+
 name: OpenCode
 
 on:
@@ -10,21 +24,33 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
-
-concurrency:
-  group: opencode-${{ github.event.issue.number || github.event.pull_request.number }}
-  cancel-in-progress: false
+  id-token: write
 
 jobs:
   opencode:
     if: >-
-      contains(github.event.comment.body, '/oc') ||
-      contains(github.event.comment.body, '/opencode')
+      github.event.sender.type != 'Bot' &&
+      github.event.comment.user.type != 'Bot' &&
+      (
+        github.event.comment.author_association == 'OWNER' ||
+        github.event.comment.author_association == 'MEMBER' ||
+        github.event.comment.author_association == 'COLLABORATOR' ||
+        github.event.comment.author_association == 'CONTRIBUTOR'
+      ) &&
+      (
+        contains(github.event.comment.body, '/oc') ||
+        contains(github.event.comment.body, '/opencode')
+      )
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       pull-requests: write
       issues: write
+      id-token: write
+    concurrency:
+      group: opencode-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - name: Check OpenCode secret
         id: key
@@ -42,10 +68,21 @@ jobs:
         if: steps.key.outputs.enabled == 'true'
         uses: actions/checkout@v4
         with:
+          # A review comment arrives with the PR branch; an issue comment keeps
+          # the default branch. The action decides what it needs afterwards.
+          ref: ${{ github.event.pull_request.head.ref || github.sha }}
           fetch-depth: 1
-          token: ${{ secrets.OPENCODE_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          # The runner token must not stay in `.git/config` for later steps.
+          persist-credentials: false
 
-      - name: Configure git
+      - name: Configure git auth for push
+        if: steps.key.outputs.enabled == 'true'
+        run: |
+          git config --global credential.helper '!f() { echo username=x-access-token; echo password=$GITHUB_TOKEN; }; f'
+        env:
+          GITHUB_TOKEN: ${{ secrets.OPENCODE_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Configure git identity
         if: steps.key.outputs.enabled == 'true'
         run: |
           git config user.name "github-actions[bot]"
@@ -61,4 +98,10 @@ jobs:
         with:
           model: ${{ vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
           agent: implement
+          # Recorded explicitly so an action update cannot silently change the
+          # trigger vocabulary.
+          mentions: '/oc,/opencode'
           use_github_token: true
+          # Public repository default is `share: true`; sessions may contain
+          # command output and code, so publication is disabled explicitly.
+          share: false
