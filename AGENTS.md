@@ -25,6 +25,10 @@ Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Single-context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
+### GitHub agent
+
+The repository uses OpenCode GitHub Action workflows for issue triage, implementation, independent review and a scheduled audit. They run with `use_github_token: true` instead of a GitHub App; the scenarios, required secrets and the difference from an installed App are documented in `README.md` under «Агенты в GitHub». The project agents live in `.opencode/agents/`.
+
 OpenCode note: `implement-spec` and `setup-matt-pocock-skills` set `metadata.opencode/autoinvoke: true` so they stay visible in the skill catalog after installation.
 
 ## Stack

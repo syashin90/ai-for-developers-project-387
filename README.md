@@ -109,6 +109,36 @@ mise run verify   # или make verify без mise
 
 CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml), использует ту же команду `make verify`.
 
+## Агенты в GitHub
+
+GitHub App на репозиторий **не установлен**. Вместо него настроен другой агент с теми же сценариями — OpenCode GitHub Action с `use_github_token: true` и проектными агентами из [`.opencode/agents/`](.opencode/agents/). Сценарии повторяют этап «Агенты в GitHub»:
+
+| Сценарий | Триггер | Workflow | Результат |
+|---|---|---|---|
+| Спецификация и задачи | новый issue | [`.github/workflows/opencode-triage.yml`](.github/workflows/opencode-triage.yml) | связанные issues и критерии приёмки |
+| Реализация | комментарий `/oc ...` в issue или PR | [`.github/workflows/opencode.yml`](.github/workflows/opencode.yml) | ветка, коммиты и pull request |
+| Независимое ревью | PR открыт или готов к ревью | [`.github/workflows/opencode-review.yml`](.github/workflows/opencode-review.yml) | замечания в PR без правок кода |
+| Аудит по расписанию | cron `0 9 * * 1` или ручной запуск | [`.github/workflows/opencode-audit.yml`](.github/workflows/opencode-audit.yml) | не более одного нового issue без дублей |
+
+### Чем это отличается от GitHub App
+
+- **Установка.** GitHub App не устанавливается на репозиторий. Вместо OIDC-обмена токеном приложения используется `use_github_token: true` и токен `OPENCODE_GITHUB_TOKEN` (fine-grained PAT) или встроенный `GITHUB_TOKEN`.
+- **Права.** Они задаются `permissions` workflow и scope токена, а не настройками установленного App.
+- **Автор действий.** Комментарии и PR идут от `github-actions[bot]` или владельца PAT, а не от бота приложения.
+- **Цепочки.** Встроенный `GITHUB_TOKEN` не запускает следующие workflow. Для цепочек нужен PAT в `OPENCODE_GITHUB_TOKEN`; без него аудит и триаж остаются одиночными запусками.
+- **Решение о мерже.** Остаётся за человеком: ревью-агент только оставляет замечания и не мержит.
+
+### Включение
+
+1. Добавьте секрет `OPENCODE_API_KEY` — ключ OpenCode или выбранного провайдера.
+2. По желанию добавьте `OPENCODE_GITHUB_TOKEN` — fine-grained PAT с `Contents: write`, `Pull requests: write`, `Issues: write`, чтобы работали цепочки и действия от вашего имени.
+3. По желанию задайте переменные `OPENCODE_MODEL`, `OPENCODE_REVIEW_MODEL`, `OPENCODE_AUDIT_MODEL`; по умолчанию используется `opencode/deepseek-v4.1-flash-free`.
+4. Без `OPENCODE_API_KEY` workflow завершаются с предупреждением и ничего не меняют.
+
+Локально те же сценарии доступны через OpenCode и `gh`: агенты лежат в `.opencode/agents/`, правила трекера и меток — в `docs/agents/`, навыки — в `.agents/skills/`.
+
+Если позже установить GitHub App `opencode-agent`, те же workflow можно перевести на OIDC: убрать `use_github_token`, добавить `id-token: write` и не хранить PAT.
+
 ## Деплой
 
 **Публичная ссылка: https://calendar-qm49.onrender.com**

@@ -1,0 +1,58 @@
+name: OpenCode audit
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: opencode-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check OpenCode secret
+        id: key
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          if [ -z "$OPENCODE_API_KEY" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::OPENCODE_API_KEY is not set; skipping OpenCode."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.key.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run OpenCode audit
+        if: steps.key.outputs.enabled == 'true'
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: ${{ vars.OPENCODE_AUDIT_MODEL || vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
+          agent: audit
+          use_github_token: true
+          prompt: |
+            Проведи плановый аудит репозитория. Сначала проверь открытые issues,
+            чтобы не создать дубликат. Если нашёл новую подтверждённую проблему,
+            создай ровно один issue с доказательством и предложенным шагом.
+            В начале тела поставь маркер <!-- opencode-triaged -->.
+            Если новых находок нет, ничего не создавай и коротко отчитайся.
+            Не меняй код.
