@@ -1,0 +1,377 @@
+openapi: 3.0.0
+info:
+  title: Calendar API
+  version: 0.0.0
+tags: []
+paths:
+  /api/bookings:
+    post:
+      operationId: Bookings_create
+      description: Создать встречу.
+      parameters: []
+      responses:
+        '201':
+          description: Встреча создана.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '404':
+          description: Не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Слот занят.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+    get:
+      operationId: Bookings_list
+      description: Предстоящие подтверждённые встречи.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+        '500':
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: База данных недоступна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/bookings/{id}:
+    delete:
+      operationId: Bookings_cancel
+      description: Отменить встречу.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Успешно, без тела.
+        '404':
+          description: Не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/event-types:
+    get:
+      operationId: EventTypes_list
+      description: Список типов встреч. По умолчанию только активные.
+      parameters:
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventType'
+        '500':
+          description: Внутренняя ошибка сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: База данных недоступна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: EventTypes_create
+      description: Создать тип встречи.
+      parameters: []
+      responses:
+        '201':
+          description: Тип встречи создан.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '422':
+          description: Ошибка валидации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventTypeCreate'
+  /api/event-types/{id}:
+    delete:
+      operationId: EventTypes_archive
+      description: Архивировать тип встречи.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Успешно, без тела.
+        '404':
+          description: Не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/event-types/{id}/availability:
+    get:
+      operationId: EventTypes_availability
+      description: Доступность типа встречи на 14 дней.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Availability'
+        '404':
+          description: Не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Availability:
+      type: object
+      required:
+        - eventTypeId
+        - days
+      properties:
+        eventTypeId:
+          type: string
+          description: UUID типа встречи.
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayAvailability'
+          description: Дни окна бронирования.
+      description: Доступность типа встречи на 14 дней.
+    Booking:
+      type: object
+      required:
+        - id
+        - eventTypeId
+        - eventTypeTitle
+        - guestName
+        - guestEmail
+        - startAt
+        - endAt
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: UUID встречи.
+        eventTypeId:
+          type: string
+          description: UUID типа встречи.
+        eventTypeTitle:
+          type: string
+          description: Название типа встречи.
+        guestName:
+          type: string
+          description: Имя гостя.
+        guestEmail:
+          type: string
+          description: Email гостя.
+        comment:
+          type: string
+          nullable: true
+          description: Комментарий гостя.
+        startAt:
+          type: string
+          format: date-time
+          description: Начало встречи.
+        endAt:
+          type: string
+          format: date-time
+          description: Конец встречи.
+        status:
+          allOf:
+            - $ref: '#/components/schemas/BookingStatus'
+          description: Статус встречи.
+        createdAt:
+          type: string
+          format: date-time
+          description: Момент создания.
+      description: Созданная встреча.
+    BookingCreate:
+      type: object
+      required:
+        - eventTypeId
+        - startAt
+        - guestName
+        - guestEmail
+      properties:
+        eventTypeId:
+          type: string
+          description: UUID типа встречи.
+        startAt:
+          type: string
+          format: date-time
+          description: Начало встречи в UTC.
+        guestName:
+          type: string
+          description: Имя гостя.
+        guestEmail:
+          type: string
+          description: Email гостя.
+        comment:
+          type: string
+          description: Комментарий гостя.
+      description: Данные для создания встречи.
+    BookingStatus:
+      type: string
+      enum:
+        - confirmed
+        - cancelled
+      description: Статус встречи.
+    DayAvailability:
+      type: object
+      required:
+        - date
+        - freeCount
+        - slots
+      properties:
+        date:
+          type: string
+          description: Дата в формате YYYY-MM-DD.
+        freeCount:
+          type: integer
+          format: int32
+          description: Количество свободных слотов.
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+          description: Слоты дня.
+      description: Доступность на один день.
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+      description: Ошибка API.
+    EventType:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - durationMin
+        - archivedAt
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: UUID типа встречи.
+        title:
+          type: string
+          description: Название типа встречи.
+        description:
+          type: string
+          description: Описание типа встречи.
+        durationMin:
+          type: integer
+          format: int32
+          description: Длительность встречи в минутах.
+        archivedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Момент архивации; null для активного типа.
+        createdAt:
+          type: string
+          format: date-time
+          description: Момент создания типа.
+      description: Тип встречи, который создаёт владелец.
+    EventTypeCreate:
+      type: object
+      required:
+        - title
+        - durationMin
+      properties:
+        title:
+          type: string
+          description: Название типа встречи.
+        description:
+          type: string
+          description: Описание типа встречи.
+        durationMin:
+          type: integer
+          format: int32
+          description: Длительность встречи в минутах.
+      description: Данные для создания типа встречи.
+    Slot:
+      type: object
+      required:
+        - startAt
+        - endAt
+        - available
+      properties:
+        startAt:
+          type: string
+          format: date-time
+          description: Начало слота.
+        endAt:
+          type: string
+          format: date-time
+          description: Конец слота.
+        available:
+          type: boolean
+          description: Свободен ли слот.
+      description: Слот встречи.

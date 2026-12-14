@@ -1,0 +1,126 @@
+# AGENTS.md
+
+## Project
+
+«Календарь звонков» — Hexlet educational project: a Calendly-like booking service with one predefined owner and guest booking without registration. Go backend, Postgres, server-rendered UI. Read `docs/requirements.md` before changing product behavior.
+
+This repository is the continuation of [`syashin90/ai-for-developers-project-386`](https://github.com/syashin90/ai-for-developers-project-386). The original specification and decisions live there and are copied here for local work:
+
+- Original specification: [docs/specs/booking.md](https://github.com/syashin90/ai-for-developers-project-386/blob/main/docs/specs/booking.md)
+- Original requirements: [docs/requirements.md](https://github.com/syashin90/ai-for-developers-project-386/blob/main/docs/requirements.md)
+- Original decisions: [docs/adr/](https://github.com/syashin90/ai-for-developers-project-386/tree/main/docs/adr) and [wayfinder map](https://github.com/syashin90/ai-for-developers-project-386/blob/main/.scratch/wayfinder/map.md)
+- Local copies: [`GLOSSARY.md`](GLOSSARY.md), [`docs/specs/booking.md`](docs/specs/booking.md), [`docs/adr/`](docs/adr/).
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues for `syashin90/ai-for-developers-project-387`; use the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+
+OpenCode note: `implement-spec` and `setup-matt-pocock-skills` set `metadata.opencode/autoinvoke: true` so they stay visible in the skill catalog after installation.
+
+## Stack
+
+Go **1.22.12** (`mise.toml`, `go.mod`, `Dockerfile`), Node **22.23.5** (CSS and contract tooling), Postgres 16, `pgx/v5`, goose, Go templates + HTMX + Tailwind. Tailwind is compiled to `web/static/app.css`; Node is not needed at runtime. staticcheck **2024.1.1** is pinned in `Makefile`. Contract-first: TypeSpec → OpenAPI 3.0 → generated Go types and `net/http` routes via `oapi-codegen` + generated TypeScript SDK via `@hey-api/openapi-ts`, bundled for the browser.
+
+## Commands
+
+Preferred, with [mise](https://mise.jdx.dev):
+
+| Command | Purpose |
+|---|---|
+| `mise run setup` | Download Go and Node dependencies. |
+| `mise run db` | Start local Postgres in the background. |
+| `mise run run` | Run the app on `:8080`. |
+| `mise run test` | Run tests. |
+| `mise run lint` | gofmt check, `go vet`, staticcheck. |
+| `mise run css` | Rebuild `web/static/app.css` after template changes. |
+| `mise run generate` | Regenerate OpenAPI, Go types, `net/http` routes, TS SDK and browser bundle from TypeSpec. |
+| `mise run seed` | Seed demo event types. |
+| `mise run e2e` | Run Playwright E2E against a running server. |
+| `mise run check` | Fast checks without browser E2E. |
+| `mise run verify` | **One command for all checks, including browser E2E** (same as CI). |
+| `mise run migrate` | Apply migrations manually. |
+| `mise run hooks` | Install git hooks. |
+
+Without mise, the same actions are Make targets: `make setup`, `make run`, `make test`, `make lint`, `make css`, `make generate`, `make seed`, `make e2e`, `make check`, `make verify`, `make migrate`, `make hooks`.
+
+`mise run check` runs gofmt, `go vet`, staticcheck, `go test ./...`, build, CSS freshness, and a generated-contract check for modified and untracked files. `mise run verify` adds a disposable docker-compose Postgres/app and the Playwright E2E, then tears it down. CI (`.github/workflows/ci.yml`) runs `mise run verify` on every push and pull request.
+
+`make check` skips integration tests when `TEST_DATABASE_URL` is unset. `make verify` starts a disposable docker-compose Postgres, sets `TEST_DATABASE_URL`, and runs the browser E2E after the checks.
+
+## Local run
+
+```sh
+mise install
+mise run db          # or any Postgres on localhost:5432
+mise run seed        # demo event types
+mise run run         # http://localhost:8080, /healthz
+```
+
+Everything in Docker: `docker compose up --build -d`.
+
+Environment: `PORT` (default `8080`), `DATABASE_URL`, `AUTO_MIGRATE` (default `true`), `TEST_DATABASE_URL` for integration tests.
+
+## Layout
+
+```text
+cmd/app/          HTTP application entrypoint
+cmd/migrate/      standalone migration runner
+cmd/seed/         demo data seeder
+api/              TypeSpec contract and generated OpenAPI
+internal/api/     generated Go types and net/http route bindings
+internal/store/   Postgres queries
+internal/         config, db, health, server
+migrations/       embedded goose SQL migrations
+web/              templates, static assets, embed package
+web/sdk/           generated TypeScript SDK
+web/static/       compiled CSS, HTMX, SDK bundle
+docs/             requirements, specs, ADRs
+```
+
+## Generated files
+
+Never edit these by hand; run `mise run generate`:
+
+- `api/openapi.yaml` — emitted from TypeSpec.
+- `internal/api/types.gen.go` — generated by `oapi-codegen`.
+- `internal/api/routes.gen.go` — generated `net/http` routes and request binding by `oapi-codegen` (`std-http-server`); the server registers these routes through `api.HandlerFromMux`.
+- `web/sdk/` — TypeScript SDK generated by `@hey-api/openapi-ts`.
+- `web/static/sdk.js` — esbuild bundle of `web/sdk-entry.ts` (which imports the generated SDK).
+
+`web/sdk-entry.ts` and `web/static/booking.js` are hand-written adapters, not generated.
+
+## Rules
+
+- Time is stored and rendered in UTC; API timestamps are RFC3339 with `Z`.
+- Booking rules are enforced server-side, never only in HTMX/JS.
+- Migrations are append-only once applied.
+- After changing `web/templates/`, run `mise run css` and commit the updated `web/static/app.css`.
+- After changing `api/main.tsp`, run `mise run generate` and commit the generated OpenAPI, Go types and routes.
+- Generated contract files are never edited by hand.
+- Do not commit secrets; use environment variables.
+- CI has one gate: `mise run verify`. Do not add ad-hoc checks outside it.
+- Release PRs and changelog are generated by release-please from Conventional Commits on `main`.
+
+## Commits
+
+Use Conventional Commits:
+
+```text
+<type>(<scope>): <summary>
+```
+
+- Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`.
+- Summary: imperative, lowercase, no trailing period, max 72 characters.
+- One logical change per commit; the body explains **why**.
+- Every implementation commit references its ticket in the body: `Refs: ticket 15` for local wayfinder tickets or `Refs #123` for GitHub issues.
+- Example: `feat(booking): reject overlapping slots`
