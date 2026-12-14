@@ -105,9 +105,11 @@ mise run verify   # или make verify без mise
 - проверку, что TypeSpec/OpenAPI/Go-типы/сгенерированные маршруты/TS SDK/бандл не разошлись, включая новые неотслеживаемые файлы генерации;
 - Playwright E2E на docker-compose с реальным сервером и БД.
 
-Быстрый вариант без браузера — `mise run check`.
+Быстрый вариант без браузера — `mise run check`. Только браузерные сценарии против одноразового docker-compose — `mise run browser-check` (`make browser-check`).
 
-CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml), использует ту же команду `make verify`. На pull request CI дополнительно проверяет заголовок PR и сообщения коммитов на Conventional Commits — без этого release-please не увидит изменение после мержа.
+CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml), использует ту же команду `make verify` и проверяет скрипт лимита авторевью. На pull request CI дополнительно проверяет заголовок PR и сообщения коммитов на Conventional Commits — без этого release-please не увидит изменение после мержа.
+
+Независимая браузерная проверка — [`.github/workflows/browser-check.yml`](.github/workflows/browser-check.yml): основной сценарий бронирования и отмены, конфликт и тема. Артефакт `browser-check-<head SHA>` загружается всегда и содержит `browser-check/result.json` с результатом и точным head SHA PR; этот SHA должен совпадать с PR на момент решения о мерже.
 
 ## Агенты в GitHub
 
@@ -117,10 +119,18 @@ GitHub App на репозиторий **не установлен**. Вмест
 |---|---|---|---|---|
 | [`opencode.yml`](.github/workflows/opencode.yml) | `issue_comment`, `pull_request_review_comment`, `types: [created]`; команда `/oc` или `/opencode` от владельца, участника, коллаборатора или контрибьютора | `contents: write`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_MODEL` или `opencode/deepseek-v4.1-flash-free` | ответ в issue/PR, ветка, коммиты и pull request |
 | [`opencode-triage.yml`](.github/workflows/opencode-triage.yml) | `issues`, `types: [opened]`; только issue от человека | `contents: read`, `issues: write`, `id-token: write` | та же | спецификация, критерии приёмки и связанные issues |
-| [`opencode-review.yml`](.github/workflows/opencode-review.yml) | `pull_request`: `opened`, `synchronize`, `reopened`, `ready_for_review`; только не-draft PR от человека | `contents: read`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_REVIEW_MODEL`, `OPENCODE_MODEL` или та же | независимые замечания в PR без правок кода; новый коммит отменяет прошлый прогон |
+| [`opencode-review.yml`](.github/workflows/opencode-review.yml) | `pull_request`: `opened`, `synchronize`, `reopened`, `ready_for_review`; только не-draft PR от человека | `contents: read`, `actions: read`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_REVIEW_MODEL`, `OPENCODE_MODEL` или та же | независимые замечания в PR без правок кода; общий итог + комментарий к строке diff; лимит запусков на PR; новый коммит отменяет прошлый прогон |
 | [`opencode-audit.yml`](.github/workflows/opencode-audit.yml) | `schedule` (`0 9 * * 1`) и `workflow_dispatch`; ручной запуск не от бота | `contents: read`, `issues: write`, `id-token: write` | `OPENCODE_AUDIT_MODEL`, `OPENCODE_MODEL` или та же | не более одного нового issue по находкам, без дублей |
 
 Команды вызова зафиксированы явно: `mentions: '/oc,/opencode'` в `opencode.yml`. В остальных workflow комментария-триггера нет, поэтому `mentions` не применяется.
+
+### Демонстрационный цикл PR
+
+- **Шаблон PR** — [`.github/pull_request_template.md`](.github/pull_request_template.md): связанные тикеты, исходное обращение и спецификация в GitHub Issues, что изменено, проверки, обоснование глубины проверки последствиями ошибки, риск, способ отката, согласование человеком и ревью.
+- **Критерии ревью** — [`REVIEW.md`](REVIEW.md): доменные правила календаря, API, UI, тесты, безопасность и процесс. `opencode-review.yml` явно передаёт `REVIEW.md` независимому ревьюеру; ревьюер оставляет общий комментарий в обсуждении PR и хотя бы один комментарий к строке diff.
+- **Агент реализации** — `/oc` запускает `implement-spec`: для спецификации со связанными тикетами он следует скиллу `implement-spec`, заполняет шаблон PR, указывает результаты тикетов, исходное обращение и спецификацию; замечания ревью разбирает и коммитит правки в ту же ветку.
+- **Лимит запусков** — `scripts/check-pr-run-limit.sh` выполняется до вызова модели и считает прошлые запуски `opencode-review.yml` на этом PR. Предел задаёт переменная `OPENCODE_REVIEW_MAX_RUNS` (по умолчанию 3). При исчерпании job останавливается, а в PR публикуется отказ с причиной, head SHA и ссылкой на логи.
+- **Браузерная проверка** — [`.github/workflows/browser-check.yml`](.github/workflows/browser-check.yml) независимо запускает `make browser-check`: Playwright проверяет основной сценарий бронирования/отмены, конфликтный сценарий и сиреневую тему. Артефакт `browser-check-<head SHA>` загружается всегда и содержит `browser-check/result.json` с результатом, точным head SHA PR, номером PR и ссылкой на run, а также отчёты Playwright.
 
 ### Безопасность и ограничения
 
@@ -133,8 +143,9 @@ GitHub App на репозиторий **не установлен**. Вмест
 - **`id-token: write`.** Присутствует во всех workflow. В текущем token-режиме (`use_github_token: true`) OIDC-обмен не выполняется, но permission уже готов для стандартного режима.
 - **`persist-credentials: false`.** Стоит у всех `actions/checkout`: токен раннера не остаётся в `.git/config`. В `opencode.yml` push настраивается отдельным inline `credential.helper`, который берёт токен из `env` в момент git-операции.
 - **`share: false`.** Во всех workflow сессия агента не публикуется: в публичном репозитории дефолт OpenCode — `share: true`, а в сессии видны вывод команд и фрагменты кода.
+- **Лимит авторевью.** До вызова модели `scripts/check-pr-run-limit.sh` проверяет число прошлых запусков `opencode-review.yml` на PR (по умолчанию 3, переменная `OPENCODE_REVIEW_MAX_RUNS`). При исчерпании агент не вызывается: в PR уходит отказ с причиной, head SHA и ссылкой на логи.
 - **Ключ модели.** Лежит только в GitHub Secrets (`OPENCODE_API_KEY`); в файлах репозитория его нет.
-- **Мерж.** Решение остаётся за человеком: ревью-агент только оставляет замечания и не мержит.
+- **Мерж.** Решение остаётся за человеком: ревью-агент только оставляет замечания и не мержит; артефакт браузерной проверки должен совпадать с head SHA PR на момент мержа.
 
 ### Чем это отличается от стандартного режима с GitHub App
 
@@ -148,7 +159,7 @@ GitHub App на репозиторий **не установлен**. Вмест
 
 1. Создайте API-ключ в [OpenCode Console](https://opencode.ai/console): войдите, добавьте кредиты и создайте ключ для внешнего клиента. Затем в GitHub откройте **Settings → Secrets and variables → Actions → New repository secret**, имя — `OPENCODE_API_KEY`, значение — созданный ключ. Ключ нужен и для бесплатной модели `opencode/deepseek-v4.1-flash-free`; доступа из учебного окружения OpenCode недостаточно, потому что GitHub Actions не может использовать вашу локальную сессию.
 2. По желанию добавьте `OPENCODE_GITHUB_TOKEN` — fine-grained PAT с `Contents: write`, `Pull requests: write`, `Issues: write`, чтобы работали цепочки и действия от вашего имени.
-3. По желанию задайте переменные `OPENCODE_MODEL`, `OPENCODE_REVIEW_MODEL`, `OPENCODE_AUDIT_MODEL`; по умолчанию используется `opencode/deepseek-v4.1-flash-free`.
+3. По желанию задайте переменные `OPENCODE_MODEL`, `OPENCODE_REVIEW_MODEL`, `OPENCODE_AUDIT_MODEL`; по умолчанию используется `opencode/deepseek-v4.1-flash-free`. Предел авторевью на PR задаёт `OPENCODE_REVIEW_MAX_RUNS` (по умолчанию `3`).
 4. Без `OPENCODE_API_KEY` workflow завершаются с предупреждением и ничего не меняют.
 
 Если в Actions появляется `Model access is disabled`, включите модель в OpenCode Console → **Models** или задайте `OPENCODE_MODEL` / `OPENCODE_REVIEW_MODEL` / `OPENCODE_AUDIT_MODEL` на доступную.
@@ -240,6 +251,10 @@ web/templates/    Go-шаблоны
 web/static/       статика
 e2e/              Playwright-сценарий
 docs/             требования, спецификация, ADR
+REVIEW.md         критерии независимого ревью
+.github/          workflow, шаблон PR
+.opencode/agents/ проектные агенты
+scripts/          скрипты лимита и синхронизации
 ```
 
 ## Статус

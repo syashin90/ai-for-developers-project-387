@@ -97,7 +97,7 @@ jobs:
           GH_TOKEN: ${{ secrets.OPENCODE_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
         with:
           model: ${{ vars.OPENCODE_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
-          agent: implement
+          agent: implement-spec
           # Recorded explicitly so an action update cannot silently change the
           # trigger vocabulary.
           mentions: '/oc,/opencode'

@@ -8,7 +8,7 @@ OAPI_CODEGEN_VERSION ?= v2.6.0
 DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/calendar?sslmode=disable
 PORT ?= 8080
 
-.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check verify css css-check generate generate-check seed e2e migrate docker-up docker-down docker-logs hooks clean
+.PHONY: help setup run build test fmt fmt-check vet staticcheck lint check verify browser-check css css-check generate generate-check seed e2e migrate docker-up docker-down docker-logs hooks clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -68,6 +68,21 @@ node_modules/.bin/playwright: package-lock.json package.json
 
 e2e: node_modules/.bin/playwright ## Run Playwright E2E against a running server
 	./node_modules/.bin/playwright test
+
+browser-check: node_modules/.bin/playwright ## Run browser E2E against disposable docker-compose Postgres/app
+	@set -e; \
+	docker compose up -d db; \
+	trap 'docker compose down' EXIT; \
+	for i in $$(seq 1 60); do \
+		docker compose exec -T db pg_isready -U postgres -d calendar >/dev/null 2>&1 && break; \
+		sleep 1; \
+	done; \
+	docker compose up -d --build app; \
+	for i in $$(seq 1 60); do \
+		curl -fsS http://localhost:8080/healthz >/dev/null 2>&1 && break; \
+		sleep 1; \
+	done; \
+	$(MAKE) e2e
 
 run: ## Run the app locally (requires Postgres)
 	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" $(GO) run ./cmd/app

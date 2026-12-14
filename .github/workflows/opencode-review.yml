@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pull-requests: write
   issues: write
   id-token: write
@@ -31,6 +32,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
       pull-requests: write
       issues: write
       id-token: write
@@ -57,6 +59,17 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Check review run limit
+        if: steps.key.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MAX_RUNS: ${{ vars.OPENCODE_REVIEW_MAX_RUNS || '3' }}
+        run: bash scripts/check-pr-run-limit.sh
+
       - name: Run OpenCode review
         if: steps.key.outputs.enabled == 'true'
         uses: anomalyco/opencode/github@latest
@@ -71,9 +84,19 @@ jobs:
           share: false
           prompt: |
             Проведи независимое ревью этого pull request в чистом контексте.
-            Прочитай AGENTS.md, GLOSSARY.md, docs/specs/booking.md,
-            docs/agents/issue-tracker.md, релевантные ADR и issue, на который
-            ссылается PR. Проверь соответствие спецификации, доменные правила,
-            тесты, сгенерированные файлы, миграции и отсутствие секретов.
-            Не меняй код. Оставь находки по серьёзности с путями и строками.
-            Если находок нет, явно перечисли, что проверил.
+            Прочитай AGENTS.md, REVIEW.md, GLOSSARY.md, docs/specs/booking.md,
+            docs/agents/issue-tracker.md, .github/pull_request_template.md,
+            релевантные ADR, исходное обращение, спецификацию в GitHub Issues и
+            issue, на который ссылается PR. Используй REVIEW.md как обязательные
+            критерии и сверяй результат со спецификацией.
+            Проверь заполнение шаблона PR: связанные тикеты, проверки, риск,
+            откат и обоснование глубины проверки последствиями ошибки.
+            Проверь доменные правила, тесты, сгенерированные файлы, миграции,
+            секреты и артефакт браузерной проверки (результат и head SHA).
+            Не меняй код и не мержи PR. Оставь оба вида замечаний:
+            1) общий комментарий-итог в обсуждении PR;
+            2) хотя бы один комментарий к конкретной строке изменённого файла
+               в diff (через GitHub review API / gh api).
+            Находки отсортируй по серьёзности, укажи пути, строки, причину и
+            предлагаемое исправление. Если находок нет, явно перечисли, что
+            проверил.

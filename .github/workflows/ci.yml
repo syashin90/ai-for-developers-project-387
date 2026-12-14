@@ -43,6 +43,9 @@ jobs:
             exit 1
           fi
 
+      - name: Test workflow scripts
+        run: bash scripts/test-check-pr-run-limit.sh
+
       - name: Set up tools
         uses: jdx/mise-action@v5
         with:
