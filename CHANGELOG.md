@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.0.0...v1.1.0) (2026-12-14)
+
+
+### Features
+
+* **ci:** add review criteria, PR template and review limit ([3d734c5](https://github.com/syashin90/ai-for-developers-project-387/commit/3d734c516ace615e176b5d92ae482a9ae5ba900f))
+
 ## 1.0.0 (2026-12-14)
 
 
