@@ -271,11 +271,13 @@ scripts/          скрипты лимита и тестов лимита ав�
 - [x] unit, API-интеграционные и Playwright E2E тесты;
 - [x] `mise run check`, CI с Postgres и E2E, release-please;
 - [x] публичный деплой Render: https://calendar-qm49.onrender.com;
-- [ ] asciinema-запись — после записи демо.
+- [x] asciinema-запись: [`docs/demo.cast`](docs/demo.cast).
 
 ## Демо
 
-Запись появится в `docs/demo.cast`; смотреть через `asciinema play docs/demo.cast`.
+Запись лежит в [`docs/demo.cast`](docs/demo.cast); смотреть через `asciinema play docs/demo.cast`.
+
+В записи показан публичный сервис: `/healthz`, сиреневая тема, создание типа встречи, доступность на 14 дней, бронирование, конфликт `409 slot_taken` на тот же слот, список предстоящих встреч, отмена и архивация типа.
 
 ---
 
