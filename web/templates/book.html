@@ -10,24 +10,24 @@
     <script src="/static/booking.js" defer></script>
     <link rel="stylesheet" href="/static/app.css">
 </head>
-<body hx-boost="true" class="min-h-full bg-slate-950 text-slate-100 antialiased">
-    <div class="relative flex min-h-screen flex-col overflow-hidden bg-slate-950">
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.16),_transparent_55%)]"></div>
+<body hx-boost="true" class="min-h-full bg-violet-950 text-violet-50 antialiased">
+    <div class="relative flex min-h-screen flex-col overflow-hidden bg-violet-950">
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(232,121,249,0.16),_transparent_55%)]"></div>
 
         <div class="relative flex min-h-screen flex-col">
             {{template "site-header" .}}
 
             <main class="mx-auto w-full max-w-6xl flex-1 px-6 pb-20 pt-8">
-                <a href="/" class="text-sm font-medium text-slate-400 transition hover:text-white">← Все встречи</a>
+                <a href="/" class="text-sm font-medium text-violet-400 transition hover:text-violet-50">← Все встречи</a>
 
                 <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">{{.Data.EventType.Title}}</h1>
+                        <h1 class="text-3xl font-semibold tracking-tight text-violet-50 sm:text-4xl">{{.Data.EventType.Title}}</h1>
                         {{if .Data.EventType.Description}}
-                        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">{{.Data.EventType.Description}}</p>
+                        <p class="mt-2 max-w-2xl text-sm leading-6 text-violet-300">{{.Data.EventType.Description}}</p>
                         {{end}}
                     </div>
-                    <span class="shrink-0 rounded-full border border-sky-400/20 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-300">
+                    <span class="shrink-0 rounded-full border border-fuchsia-400/20 bg-fuchsia-500/10 px-4 py-2 text-sm font-medium text-fuchsia-300">
                         {{.Data.EventType.DurationMin}} мин · UTC
                     </span>
                 </div>
@@ -44,14 +44,14 @@
                 {{end}}
 
                 <div class="mt-8 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-                    <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
-                        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Ближайшие 14 дней</h2>
+                    <section class="rounded-2xl border border-violet-800 bg-violet-900/50 p-5">
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-violet-300">Ближайшие 14 дней</h2>
                         <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
                             {{range .Data.Days}}
                             <a href="/book/{{$.Data.EventType.Id}}?date={{.Date}}"
-                               class="rounded-xl border px-3 py-3 text-left transition {{if .Selected}}border-sky-400/60 bg-sky-500/15 text-white{{else}}border-slate-800 bg-slate-950/40 text-slate-300 hover:border-slate-600{{end}}">
+                               class="rounded-xl border px-3 py-3 text-left transition {{if .Selected}}border-fuchsia-400/60 bg-fuchsia-500/15 text-violet-50{{else}}border-violet-800 bg-violet-950/40 text-violet-300 hover:border-violet-600{{end}}">
                                 <span class="block text-sm font-medium">{{.Date}}</span>
-                                <span class="mt-1 block text-xs {{if .Selected}}text-sky-200{{else}}text-slate-500{{end}}">
+                                <span class="mt-1 block text-xs {{if .Selected}}text-fuchsia-200{{else}}text-violet-300{{end}}">
                                     {{if .FreeCount}}{{.FreeCount}} свободно{{else}}нет слотов{{end}}
                                 </span>
                             </a>
@@ -59,9 +59,9 @@
                         </div>
                     </section>
 
-                    <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+                    <section class="rounded-2xl border border-violet-800 bg-violet-900/50 p-5">
                         <div class="flex items-center justify-between gap-4">
-                            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Слоты на {{.Data.SelectedDate}}</h2>
+                            <h2 class="text-sm font-semibold uppercase tracking-wider text-violet-300">Слоты на {{.Data.SelectedDate}}</h2>
                         </div>
 
                         {{if .Data.Slots}}
@@ -69,25 +69,25 @@
                             {{range .Data.Slots}}
                             {{if .Available}}
                             <a href="/book/{{$.Data.EventType.Id}}?date={{$.Data.SelectedDate}}&start={{.Param | urlquery}}"
-                               class="rounded-xl border px-4 py-3 text-sm font-medium transition {{if .Selected}}border-sky-400 bg-sky-500 text-slate-950{{else}}border-slate-700 bg-slate-950/40 text-slate-200 hover:border-sky-400/50 hover:text-white{{end}}">
+                               class="rounded-xl border px-4 py-3 text-sm font-medium transition {{if .Selected}}border-fuchsia-400 bg-fuchsia-400 text-violet-950{{else}}border-violet-800 bg-violet-950/40 text-violet-300 hover:border-fuchsia-400/50 hover:text-violet-50{{end}}">
                                 {{.Start.Format "15:04"}}–{{.End.Format "15:04"}}
                             </a>
                             {{else}}
-                            <span class="rounded-xl border border-slate-800 bg-slate-950/20 px-4 py-3 text-sm text-slate-600">
+                            <span class="rounded-xl border border-violet-800 bg-violet-950/20 px-4 py-3 text-sm text-violet-300">
                                 {{.Start.Format "15:04"}}–{{.End.Format "15:04"}} · занято
                             </span>
                             {{end}}
                             {{end}}
                         </div>
                         {{else}}
-                        <p class="mt-4 rounded-xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
+                        <p class="mt-4 rounded-xl border border-dashed border-violet-800 p-6 text-center text-sm text-violet-300">
                             На этот день свободных слотов нет.
                         </p>
                         {{end}}
 
                         {{if .Data.SelectedSlot}}
-                        <div class="mt-5 rounded-xl border border-sky-400/30 bg-sky-500/10 p-4">
-                            <p class="text-sm text-sky-100">
+                        <div class="mt-5 rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-4">
+                            <p class="text-sm text-violet-50">
                                 Выбран слот {{.Data.SelectedSlot.Start.Format "15:04"}}–{{.Data.SelectedSlot.End.Format "15:04"}} UTC.
                             </p>
                             <form method="post" action="/book/{{.Data.EventType.Id}}" class="mt-4 grid gap-3"
@@ -95,22 +95,22 @@
                                 <input type="hidden" name="start" value="{{.Data.SelectedSlot.Param}}">
                                 <input type="hidden" name="date" value="{{.Data.SelectedDate}}">
                                 <div data-booking-error hidden class="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"></div>
-                                <label class="block text-sm text-slate-300">
+                                <label class="block text-sm text-violet-300">
                                     Имя
                                     <input name="guestName" required maxlength="100" autocomplete="name"
-                                           class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder:text-slate-600 focus:border-sky-400 focus:outline-none">
+                                           class="mt-2 w-full rounded-xl border border-violet-800 bg-violet-950 px-4 py-3 text-violet-50 placeholder:text-violet-400 focus:border-fuchsia-400 focus:outline-none">
                                 </label>
-                                <label class="block text-sm text-slate-300">
+                                <label class="block text-sm text-violet-300">
                                     Email
                                     <input name="guestEmail" type="email" required maxlength="254" autocomplete="email"
-                                           class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder:text-slate-600 focus:border-sky-400 focus:outline-none">
+                                           class="mt-2 w-full rounded-xl border border-violet-800 bg-violet-950 px-4 py-3 text-violet-50 placeholder:text-violet-400 focus:border-fuchsia-400 focus:outline-none">
                                 </label>
-                                <label class="block text-sm text-slate-300">
+                                <label class="block text-sm text-violet-300">
                                     Комментарий
                                     <textarea name="comment" rows="3" maxlength="1000"
-                                              class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder:text-slate-600 focus:border-sky-400 focus:outline-none"></textarea>
+                                              class="mt-2 w-full rounded-xl border border-violet-800 bg-violet-950 px-4 py-3 text-violet-50 placeholder:text-violet-400 focus:border-fuchsia-400 focus:outline-none"></textarea>
                                 </label>
-                                <button type="submit" class="rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400">
+                                <button type="submit" class="rounded-xl bg-fuchsia-400 px-5 py-3 text-sm font-semibold text-violet-950 transition hover:bg-fuchsia-300">
                                     Подтвердить запись
                                 </button>
                             </form>
