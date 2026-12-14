@@ -22,7 +22,7 @@ function parseCssColor(value) {
         .split(",")
         .map((part) => Number.parseFloat(part.trim()));
     const [r, g, b, a = 1] = parts;
-    if ([r, g, b, a].some((part) => Number.isNaN(part))) {
+    if ([r, g, b, a].some((part) => !Number.isFinite(part))) {
         throw new Error(`Unsupported CSS color: ${value}`);
     }
     return { r, g, b, a };
