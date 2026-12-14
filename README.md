@@ -151,6 +151,8 @@ GitHub App на репозиторий **не установлен**. Вмест
 3. По желанию задайте переменные `OPENCODE_MODEL`, `OPENCODE_REVIEW_MODEL`, `OPENCODE_AUDIT_MODEL`; по умолчанию используется `opencode/deepseek-v4.1-flash-free`.
 4. Без `OPENCODE_API_KEY` workflow завершаются с предупреждением и ничего не меняют.
 
+Если в Actions появляется `Model access is disabled`, включите модель в OpenCode Console → **Models** или задайте `OPENCODE_MODEL` / `OPENCODE_REVIEW_MODEL` / `OPENCODE_AUDIT_MODEL` на доступную.
+
 Если у вас уже есть ключ другого провайдера, можно не заводить OpenCode-ключ: замените в workflow `OPENCODE_API_KEY` на `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` или `DEEPSEEK_API_KEY`, а модель — на соответствующую, например `anthropic/claude-sonnet-5-5` или `deepseek/deepseek-flash`.
 
 Локально те же сценарии доступны через OpenCode и `gh`: агенты лежат в `.opencode/agents/`, правила трекера и меток — в `docs/agents/`, навыки — в `.agents/skills/`.
