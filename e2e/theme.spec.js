@@ -89,6 +89,16 @@ for (const path of ["/", "/book", "/events", "/admin"]) {
     });
 }
 
+test("semi-transparent body background is rejected", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+        document.body.style.backgroundColor = "rgba(46, 16, 101, 0.5)";
+    });
+    await expect(async () => {
+        expectLilacTheme(await readPageTheme(page));
+    }).rejects.toThrow(/opaque|alpha/i);
+});
+
 test("lilac theme and readable text on /book/{id}", async ({
     page,
     request,
