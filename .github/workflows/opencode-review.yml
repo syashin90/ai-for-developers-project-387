@@ -1,8 +1,8 @@
 # Independent pull-request review.
 #
-# The workflow runs only for human PRs that are not drafts. Triggering on
-# `opened` and `ready_for_review` (not every synchronize) plus a concurrency
-# group keeps the number of model runs bounded.
+# The workflow runs for human PRs on open, update, reopen and ready-for-review.
+# A concurrency group cancels the previous run, so each new commit gets one
+# fresh review instead of stacking obsolete runs.
 #
 # Token mode (`use_github_token: true`): the runner token is enough to read the
 # diff and publish review comments, so the workflow uses `contents: read` and
@@ -13,7 +13,7 @@ name: OpenCode review
 
 on:
   pull_request:
-    types: [opened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read

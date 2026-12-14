@@ -107,7 +107,7 @@ mise run verify   # или make verify без mise
 
 Быстрый вариант без браузера — `mise run check`.
 
-CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml), использует ту же команду `make verify`.
+CI вызывается на каждый push и pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml), использует ту же команду `make verify`. На pull request CI дополнительно проверяет заголовок PR и сообщения коммитов на Conventional Commits — без этого release-please не увидит изменение после мержа.
 
 ## Агенты в GitHub
 
@@ -117,7 +117,7 @@ GitHub App на репозиторий **не установлен**. Вмест
 |---|---|---|---|---|
 | [`opencode.yml`](.github/workflows/opencode.yml) | `issue_comment`, `pull_request_review_comment`, `types: [created]`; команда `/oc` или `/opencode` от владельца, участника, коллаборатора или контрибьютора | `contents: write`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_MODEL` или `opencode/deepseek-v4.1-flash-free` | ответ в issue/PR, ветка, коммиты и pull request |
 | [`opencode-triage.yml`](.github/workflows/opencode-triage.yml) | `issues`, `types: [opened]`; только issue от человека | `contents: read`, `issues: write`, `id-token: write` | та же | спецификация, критерии приёмки и связанные issues |
-| [`opencode-review.yml`](.github/workflows/opencode-review.yml) | `pull_request`, `opened` и `ready_for_review`; только не-draft PR от человека | `contents: read`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_REVIEW_MODEL`, `OPENCODE_MODEL` или та же | независимые замечания в PR без правок кода |
+| [`opencode-review.yml`](.github/workflows/opencode-review.yml) | `pull_request`: `opened`, `synchronize`, `reopened`, `ready_for_review`; только не-draft PR от человека | `contents: read`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_REVIEW_MODEL`, `OPENCODE_MODEL` или та же | независимые замечания в PR без правок кода; новый коммит отменяет прошлый прогон |
 | [`opencode-audit.yml`](.github/workflows/opencode-audit.yml) | `schedule` (`0 9 * * 1`) и `workflow_dispatch`; ручной запуск не от бота | `contents: read`, `issues: write`, `id-token: write` | `OPENCODE_AUDIT_MODEL`, `OPENCODE_MODEL` или та же | не более одного нового issue по находкам, без дублей |
 
 Команды вызова зафиксированы явно: `mentions: '/oc,/opencode'` в `opencode.yml`. В остальных workflow комментария-триггера нет, поэтому `mentions` не применяется.
