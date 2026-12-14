@@ -130,10 +130,12 @@ GitHub App на репозиторий **не установлен**. Вмест
 
 ### Включение
 
-1. Добавьте секрет `OPENCODE_API_KEY` — ключ OpenCode или выбранного провайдера.
+1. Создайте API-ключ в [OpenCode Console](https://opencode.ai/console): войдите, добавьте кредиты и создайте ключ для внешнего клиента. Затем в GitHub откройте **Settings → Secrets and variables → Actions → New repository secret**, имя — `OPENCODE_API_KEY`, значение — созданный ключ. Ключ нужен и для бесплатной модели `opencode/deepseek-v4.1-flash-free`; доступа из учебного окружения OpenCode недостаточно, потому что GitHub Actions не может использовать вашу локальную сессию.
 2. По желанию добавьте `OPENCODE_GITHUB_TOKEN` — fine-grained PAT с `Contents: write`, `Pull requests: write`, `Issues: write`, чтобы работали цепочки и действия от вашего имени.
 3. По желанию задайте переменные `OPENCODE_MODEL`, `OPENCODE_REVIEW_MODEL`, `OPENCODE_AUDIT_MODEL`; по умолчанию используется `opencode/deepseek-v4.1-flash-free`.
 4. Без `OPENCODE_API_KEY` workflow завершаются с предупреждением и ничего не меняют.
+
+Если у вас уже есть ключ другого провайдера, можно не заводить OpenCode-ключ: замените в workflow `OPENCODE_API_KEY` на `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` или `DEEPSEEK_API_KEY`, а модель — на соответствующую, например `anthropic/claude-sonnet-5-5` или `deepseek/deepseek-flash`.
 
 Локально те же сценарии доступны через OpenCode и `gh`: агенты лежат в `.opencode/agents/`, правила трекера и меток — в `docs/agents/`, навыки — в `.agents/skills/`.
 
