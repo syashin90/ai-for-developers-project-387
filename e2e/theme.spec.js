@@ -9,6 +9,7 @@ function hexToRgb(hex) {
         r: Number.parseInt(value.slice(0, 2), 16),
         g: Number.parseInt(value.slice(2, 4), 16),
         b: Number.parseInt(value.slice(4, 6), 16),
+        a: 1,
     };
 }
 
@@ -17,10 +18,14 @@ function parseCssColor(value) {
     if (!match) {
         throw new Error(`Unsupported CSS color: ${value}`);
     }
-    const [r, g, b] = match[1]
+    const parts = match[1]
         .split(",")
         .map((part) => Number.parseFloat(part.trim()));
-    return { r, g, b };
+    const [r, g, b, a = 1] = parts;
+    if ([r, g, b, a].some((part) => Number.isNaN(part))) {
+        throw new Error(`Unsupported CSS color: ${value}`);
+    }
+    return { r, g, b, a };
 }
 
 function channelToLinear(channel) {
@@ -67,6 +72,7 @@ async function readPageTheme(page) {
 
 function expectLilacTheme(theme) {
     const background = parseCssColor(theme.background);
+    expect(background.a, "body background must be opaque").toBe(1);
     expect(background, "body background must match violet-950").toEqual(
         hexToRgb(LILAC_PAGE_BACKGROUND),
     );
@@ -75,7 +81,9 @@ function expectLilacTheme(theme) {
         ["body text", theme.text],
         ["heading text", theme.heading],
     ]) {
-        const ratio = contrastRatio(parseCssColor(color), background);
+        const parsed = parseCssColor(color);
+        expect(parsed.a, `${label} must be opaque`).toBe(1);
+        const ratio = contrastRatio(parsed, background);
         expect(ratio, `${label} contrast against body background`).toBeGreaterThanOrEqual(
             MIN_CONTRAST,
         );
