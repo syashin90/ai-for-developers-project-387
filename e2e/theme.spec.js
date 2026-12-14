@@ -107,6 +107,16 @@ test("semi-transparent body background is rejected", async ({ page }) => {
     }).rejects.toThrow(/opaque|alpha/i);
 });
 
+test("semi-transparent body text is rejected", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+        document.body.style.color = "rgba(245, 243, 255, 0.5)";
+    });
+    await expect(async () => {
+        expectLilacTheme(await readPageTheme(page));
+    }).rejects.toThrow(/opaque|alpha/i);
+});
+
 test("lilac theme and readable text on /book/{id}", async ({
     page,
     request,
