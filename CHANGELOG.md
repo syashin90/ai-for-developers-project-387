@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.1.0...v1.1.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **ci:** remove legacy wayfinder issue sync ([5ed6a48](https://github.com/syashin90/ai-for-developers-project-387/commit/5ed6a4877dabc09be112e94346a46768dd3a002d))
+
 ## [1.1.0](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.0.0...v1.1.0) (2026-12-14)
 
 
