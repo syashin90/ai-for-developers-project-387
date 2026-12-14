@@ -35,7 +35,7 @@ The repository uses OpenCode GitHub Action workflows for issue triage, implement
 |---|---|---|
 | `/oc <request>` or `/opencode <request>` | Issue or PR comment | Runs the `implement-spec` agent: answer, branch, commits, PR using the PR template. |
 | New issue | GitHub Issues | Runs the `spec` agent and creates linked tasks. |
-| PR opened / ready for review | Pull request | Runs the `review` agent against `REVIEW.md`; leaves a general comment and an inline diff comment, bounded by `OPENCODE_REVIEW_MAX_RUNS`. |
+| PR opened / ready for review | Pull request | Runs the `review` agent against `REVIEW.md`; leaves a general comment and an inline diff comment, bounded by `OPENCODE_REVIEW_MAX_RUNS`. Release-please PRs are skipped. |
 | Actions → **OpenCode audit** → **Run workflow** | Actions tab | Runs the `audit` agent manually; the same job runs weekly. |
 | Actions → **Browser check** | Actions tab / PR event | Runs independent Playwright check and uploads `browser-check-<head SHA>` artifact. |
 

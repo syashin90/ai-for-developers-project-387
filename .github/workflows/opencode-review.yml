@@ -1,8 +1,10 @@
 # Independent pull-request review.
 #
 # The workflow runs for human PRs on open, update, reopen and ready-for-review.
-# A concurrency group cancels the previous run, so each new commit gets one
-# fresh review instead of stacking obsolete runs.
+# Release-please PRs are skipped: they contain only generated CHANGELOG/version
+# changes, and automated branch updates would otherwise consume the per-PR
+# review limit. A concurrency group cancels the previous run, so each new
+# commit gets one fresh review instead of stacking obsolete runs.
 #
 # Token mode (`use_github_token: true`): the runner token is enough to read the
 # diff and publish review comments, so the workflow uses `contents: read` and
@@ -27,7 +29,8 @@ jobs:
     if: >-
       github.event.pull_request.draft == false &&
       github.event.sender.type != 'Bot' &&
-      github.event.pull_request.user.type != 'Bot'
+      github.event.pull_request.user.type != 'Bot' &&
+      !startsWith(github.event.pull_request.head.ref, 'release-please--')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
