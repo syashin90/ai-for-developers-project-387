@@ -8,6 +8,10 @@
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
 
+## Работающее приложение
+
+Приложение из первого проекта доступно по адресу: **https://calendar-qm49.onrender.com**. Проверка живости — https://calendar-qm49.onrender.com/healthz (отвечает `200`). Это деплой проекта `ai-for-developers-project-386`; новый репозиторий пока использует его как демо.
+
 ## Исходный проект
 
 Приложение перенесено из первого проекта «Календарь звонков» — [`syashin90/ai-for-developers-project-386`](https://github.com/syashin90/ai-for-developers-project-386). Исходные материалы остаются в нём и служат точкой отсчёта для этого репозитория:
