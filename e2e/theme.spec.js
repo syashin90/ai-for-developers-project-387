@@ -9,6 +9,7 @@ function hexToRgb(hex) {
         r: Number.parseInt(value.slice(0, 2), 16),
         g: Number.parseInt(value.slice(2, 4), 16),
         b: Number.parseInt(value.slice(4, 6), 16),
+        a: 1,
     };
 }
 
@@ -17,10 +18,14 @@ function parseCssColor(value) {
     if (!match) {
         throw new Error(`Unsupported CSS color: ${value}`);
     }
-    const [r, g, b] = match[1]
+    const parts = match[1]
         .split(",")
         .map((part) => Number.parseFloat(part.trim()));
-    return { r, g, b };
+    const [r, g, b, a = 1] = parts;
+    if ([r, g, b, a].some((part) => !Number.isFinite(part))) {
+        throw new Error(`Unsupported CSS color: ${value}`);
+    }
+    return { r, g, b, a };
 }
 
 function channelToLinear(channel) {
@@ -65,8 +70,11 @@ async function readPageTheme(page) {
     return { ...body, heading: headingColor };
 }
 
+// Opaque colors are required: translucent backgrounds and text make the
+// WCAG contrast calculation ambiguous, so reject them before luminance.
 function expectLilacTheme(theme) {
     const background = parseCssColor(theme.background);
+    expect(background.a, "body background must be opaque").toBe(1);
     expect(background, "body background must match violet-950").toEqual(
         hexToRgb(LILAC_PAGE_BACKGROUND),
     );
@@ -75,7 +83,9 @@ function expectLilacTheme(theme) {
         ["body text", theme.text],
         ["heading text", theme.heading],
     ]) {
-        const ratio = contrastRatio(parseCssColor(color), background);
+        const parsed = parseCssColor(color);
+        expect(parsed.a, `${label} must be opaque`).toBe(1);
+        const ratio = contrastRatio(parsed, background);
         expect(ratio, `${label} contrast against body background`).toBeGreaterThanOrEqual(
             MIN_CONTRAST,
         );
@@ -88,6 +98,26 @@ for (const path of ["/", "/book", "/events", "/admin"]) {
         expectLilacTheme(await readPageTheme(page));
     });
 }
+
+test("semi-transparent body background is rejected", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+        document.body.style.backgroundColor = "rgba(46, 16, 101, 0.5)";
+    });
+    await expect(async () => {
+        expectLilacTheme(await readPageTheme(page));
+    }).rejects.toThrow("body background must be opaque");
+});
+
+test("semi-transparent body text is rejected", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+        document.body.style.color = "rgba(245, 243, 255, 0.5)";
+    });
+    await expect(async () => {
+        expectLilacTheme(await readPageTheme(page));
+    }).rejects.toThrow("body text must be opaque");
+});
 
 test("lilac theme and readable text on /book/{id}", async ({
     page,
