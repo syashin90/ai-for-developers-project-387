@@ -104,7 +104,7 @@ test("semi-transparent body background is rejected", async ({ page }) => {
     });
     await expect(async () => {
         expectLilacTheme(await readPageTheme(page));
-    }).rejects.toThrow(/opaque|alpha/i);
+    }).rejects.toThrow("body background must be opaque");
 });
 
 test("semi-transparent body text is rejected", async ({ page }) => {
@@ -114,7 +114,7 @@ test("semi-transparent body text is rejected", async ({ page }) => {
     });
     await expect(async () => {
         expectLilacTheme(await readPageTheme(page));
-    }).rejects.toThrow(/opaque|alpha/i);
+    }).rejects.toThrow("body text must be opaque");
 });
 
 test("lilac theme and readable text on /book/{id}", async ({
