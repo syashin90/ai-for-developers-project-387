@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.1.1...v1.1.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **ci:** validate release PR title against changelog ([15b4ff5](https://github.com/syashin90/ai-for-developers-project-387/commit/15b4ff5e7ca183e3077e83d83ced3077792ca773))
+
 ## [1.1.1](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.1.0...v1.1.1) (2026-12-14)
 
 
