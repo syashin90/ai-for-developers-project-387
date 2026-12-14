@@ -139,6 +139,8 @@ GitHub App на репозиторий **не установлен**. Вмест
 
 Локально те же сценарии доступны через OpenCode и `gh`: агенты лежат в `.opencode/agents/`, правила трекера и меток — в `docs/agents/`, навыки — в `.agents/skills/`.
 
+На свежем раннере ничего доустанавливать не нужно: `.agents/skills/` и `docs/agents/` лежат в репозитории и попадают в checkout. OpenCode автоматически обнаруживает `.agents/skills` как project compatibility source, а агенты читают `docs/agents/issue-tracker.md` и `docs/agents/triage-labels.md` перед работой с issues.
+
 Если позже установить GitHub App `opencode-agent`, те же workflow можно перевести на OIDC: убрать `use_github_token`, добавить `id-token: write` и не хранить PAT.
 
 ## Деплой
