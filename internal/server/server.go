@@ -78,7 +78,21 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin", s.admin)
 	mux.HandleFunc("POST /admin/event-types", s.adminCreate)
 	mux.HandleFunc("POST /admin/event-types/{id}/archive", s.adminArchive)
-	return api.HandlerFromMux(s, mux)
+	return withSecurityHeaders(api.HandlerFromMux(s, mux))
+}
+
+const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+func withSecurityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		headers := w.Header()
+		headers.Set("X-Content-Type-Options", "nosniff")
+		headers.Set("X-Frame-Options", "DENY")
+		headers.Set("Referrer-Policy", "no-referrer")
+		headers.Set("Content-Security-Policy", contentSecurityPolicy)
+		headers.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {

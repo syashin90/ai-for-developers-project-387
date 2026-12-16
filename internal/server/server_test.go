@@ -215,6 +215,46 @@ func TestAppStartsAndServesPages(t *testing.T) {
 	}
 }
 
+// TestSecurityHeaders checks that every public response, including API, static
+// files and 404s, carries the baseline security headers.
+func TestSecurityHeaders(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, nil)
+
+	want := map[string]string{
+		"X-Content-Type-Options":    "nosniff",
+		"X-Frame-Options":           "DENY",
+		"Referrer-Policy":           "no-referrer",
+		"Content-Security-Policy":   contentSecurityPolicy,
+		"Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+	}
+
+	for _, path := range []string{
+		"/",
+		"/healthz",
+		"/book",
+		"/book/11111111-1111-4111-8111-111111111111",
+		"/events",
+		"/admin",
+		"/api/event-types",
+		"/static/app.css",
+		"/nonexistent",
+	} {
+		res, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		res.Body.Close()
+
+		for header, expected := range want {
+			if got := res.Header.Get(header); got != expected {
+				t.Errorf("GET %s %s = %q, want %q", path, header, got, expected)
+			}
+		}
+	}
+}
+
 // TestHomeLinksToBookingAndEvents checks that the landing page advertises the
 // seeded type and both sections, and that the links resolve.
 func TestHomeLinksToBookingAndEvents(t *testing.T) {
