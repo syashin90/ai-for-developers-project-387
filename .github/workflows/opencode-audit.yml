@@ -32,15 +32,16 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://calendar-qm49.onrender.com' }}
     steps:
-      - name: Check APP_URL variable
-        env:
-          APP_URL: ${{ vars.APP_URL }}
+      - name: Resolve APP_URL
         run: |
           if [ -z "$APP_URL" ]; then
             echo "::error::APP_URL repository variable is not set (Settings → Secrets and variables → Actions → Variables)"
             exit 1
           fi
+          echo "APP_URL=${APP_URL}"
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -49,8 +50,6 @@ jobs:
           persist-credentials: false
 
       - name: Collect audit report
-        env:
-          APP_URL: ${{ vars.APP_URL }}
         run: python3 scripts/audit-public-app.py
 
       - name: Upload audit report
@@ -64,13 +63,6 @@ jobs:
   audit:
     name: Run audit agent
     needs: collect
-    if: >-
-      github.event_name == 'schedule' ||
-      (
-        github.event_name == 'workflow_dispatch' &&
-        github.event.sender.type != 'Bot' &&
-        github.actor != 'github-actions[bot]'
-      )
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
