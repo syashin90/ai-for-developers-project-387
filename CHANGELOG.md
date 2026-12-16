@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.3](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.1.2...v1.1.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** pin opencode action with authenticated version lookup ([6cf225e](https://github.com/syashin90/ai-for-developers-project-387/commit/6cf225e495803dc4f3ba1c9aaff75dc6ecf629a9))
+* **ci:** use APP_URL fallback for audit ([09e9d7d](https://github.com/syashin90/ai-for-developers-project-387/commit/09e9d7d82f644e996b1299f009e6acfe51a668c5))
+
 ## [1.1.2](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.1.1...v1.1.2) (2026-12-14)
 
 
