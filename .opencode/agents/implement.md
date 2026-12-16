@@ -32,7 +32,8 @@ mode: primary
    и контракта — `mise run css` / `mise run generate`.
 6. Сделай коммиты в Conventional Commits. В теле каждого коммита укажи
    `Refs #<issue>`.
-7. Отправь ветку и открой pull request через `gh pr create`. Заполни все
+7. Отправь ветку и открой pull request через `gh pr create` с заголовком в
+   формате Conventional Commits (`<type>(<scope>): <summary>`). Заполни все
    разделы `.github/pull_request_template.md`: связанные тикеты, исходное
    обращение и спецификацию, что изменено, проверки, обоснование глубины
    проверки последствиями ошибки, риск, способ отката, согласование человеком

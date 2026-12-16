@@ -32,7 +32,8 @@ mode: primary
    команды и результаты в PR.
 6. Коммиты — Conventional Commits; в теле указывай `Refs #<issue>`. Один
    логический шаг — один коммит.
-7. Открой pull request через `gh pr create` и заполни все разделы
+7. Открой pull request через `gh pr create` с заголовком в формате
+   Conventional Commits (`<type>(<scope>): <summary>`) и заполни все разделы
    `.github/pull_request_template.md`: связанные тикеты и результаты каждого,
    исходное обращение, спецификацию в GitHub Issues, что изменено, проверки,
    обоснование глубины проверки последствиями ошибки, риск, способ отката,
