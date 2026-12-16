@@ -120,7 +120,7 @@ GitHub App на репозиторий **не установлен**. Вмест
 | [`opencode.yml`](.github/workflows/opencode.yml) | `issue_comment`, `pull_request_review_comment`, `types: [created]`; команда `/oc` или `/opencode` от владельца, участника, коллаборатора или контрибьютора | `contents: write`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_MODEL` или `opencode/deepseek-v4.1-flash-free` | ответ в issue/PR, ветка, коммиты и pull request |
 | [`opencode-triage.yml`](.github/workflows/opencode-triage.yml) | `issues`, `types: [opened]`; только issue от человека | `contents: read`, `issues: write`, `id-token: write` | та же | спецификация, критерии приёмки и связанные issues |
 | [`opencode-review.yml`](.github/workflows/opencode-review.yml) | `pull_request`: `opened`, `synchronize`, `reopened`, `ready_for_review`; только не-draft PR от человека, кроме release-please PR | `contents: read`, `actions: read`, `pull-requests: write`, `issues: write`, `id-token: write` | `OPENCODE_REVIEW_MODEL`, `OPENCODE_MODEL` или та же | независимые замечания в PR без правок кода; общий итог + комментарий к строке diff; лимит запусков на PR; новый коммит отменяет прошлый прогон |
-| [`opencode-audit.yml`](.github/workflows/opencode-audit.yml) | `schedule` (`0 9 * * 1`) и `workflow_dispatch`; ручной запуск не от бота | `contents: read`, `issues: write`, `id-token: write` | `OPENCODE_AUDIT_MODEL`, `OPENCODE_MODEL` или та же | не более одного нового issue по находкам, без дублей |
+| [`opencode-audit.yml`](.github/workflows/opencode-audit.yml) | `schedule` (`0 9 * * 1`) и `workflow_dispatch` | `contents: read`, `issues: write`, `id-token: write` | `OPENCODE_AUDIT_MODEL`, `OPENCODE_MODEL` или та же | отчёт публичного сервиса + не более одного нового issue по новой находке, без дублей |
 
 Команды вызова зафиксированы явно: `mentions: '/oc,/opencode'` в `opencode.yml`. В остальных workflow комментария-триггера нет, поэтому `mentions` не применяется.
 
@@ -132,13 +132,23 @@ GitHub App на репозиторий **не установлен**. Вмест
 - **Лимит запусков** — `scripts/check-pr-run-limit.sh` выполняется до вызова модели и считает прошлые запуски `opencode-review.yml` на этом PR. Предел задаёт переменная `OPENCODE_REVIEW_MAX_RUNS` (по умолчанию 3). При исчерпании job останавливается, а в PR публикуется отказ с причиной, head SHA и ссылкой на логи.
 - **Браузерная проверка** — [`.github/workflows/browser-check.yml`](.github/workflows/browser-check.yml) независимо запускает `make browser-check`: Playwright проверяет основной сценарий бронирования/отмены, конфликтный сценарий и сиреневую тему. Артефакт `browser-check-<head SHA>` загружается всегда и содержит `browser-check/result.json` с результатом, точным head SHA PR, номером PR и ссылкой на run, а также отчёты Playwright.
 
+### Аудит по расписанию
+
+[`.github/workflows/opencode-audit.yml`](.github/workflows/opencode-audit.yml) запускается по расписанию `0 9 * * 1` (каждый понедельник в 09:00 UTC) и вручную: **Actions → OpenCode audit → Run workflow** из ветки `main`.
+
+- **Сбор данных (`collect`).** Читает переменную репозитория `APP_URL` (если она не задана, используется прежний рабочий адрес `https://calendar-qm49.onrender.com`) и запускает [`scripts/audit-public-app.py`](scripts/audit-public-app.py). Скрипт проверяет `/healthz`, `/`, `/book`, `/events`, `/admin`, `/api/event-types`, `/nonexistent`, сиреневую тему и security headers. Результат сохраняется в `audit-report/summary.md` и `audit-report/health.json` и загружается артефактом **`audit-report`** (хранение 30 дней).
+- **Агент (`audit`).** Скачивает отчёт и передаёт его агенту `audit` с инструкцией: прочитать `audit-report/summary.md` и `audit-report/health.json`, найти **все** существующие issues через `gh issue list --state all --limit 100 --json number,title,body,state,url` и создать не более одного нового issue только по новой находке. Новый issue получает маркер `<!-- opencode-triaged -->` и метку `needs-triage`; при уже существующей находке дубликат не создаётся. Итог работы агент сохраняет в `audit-report/agent.md`, который загружается артефактом **`audit-agent-report`** (хранение 30 дней) и дублируется в step summary. Код приложения не меняется, коммиты и PR не создаются.
+- **Ограничения.** `timeout-minutes`: 10 у `collect`, 20 у `audit`; `concurrency: group: opencode-audit, cancel-in-progress: false`; права `contents: read`, `issues: write`, `id-token: write`; token-режим `use_github_token: true`, `share: false`. OpenCode action закреплён в [`.github/actions/opencode/action.yml`](.github/actions/opencode/action.yml) с аутентифицированным запросом версии, чтобы не падать на rate limit GitHub API на общем раннере.
+- **Проверенный ручной запуск.** [Run 49797757425](https://github.com/syashin90/ai-for-developers-project-387/actions/runs/49797757425) (первый запуск из `main`) собрал отчёт и создал issue [#18](https://github.com/syashin90/ai-for-developers-project-387/issues/18) `fix(security): add baseline security headers to public responses`. Повторный запуск с теми же данными [run 49800431928](https://github.com/syashin90/ai-for-developers-project-387/actions/runs/49800431928) завершился успешно и **не создал дубликат**: issue #18 остался единственным по этой находке.
+- **Где хранится результат.** Артефакты запуска `audit-report` (`summary.md`, `health.json`) и `audit-agent-report` (`agent.md`), а также step summary запуска. Локальный каталог `audit-report/` добавлен в `.gitignore` и в репозиторий не коммитится.
+
 ### Безопасность и ограничения
 
 - **События.** У комментариев указан `types: [created]`; правки и удаления комментариев агента не будят.
 - **Доверенный участник.** `opencode.yml` запускается только при `author_association` = `OWNER`, `MEMBER`, `COLLABORATOR` или `CONTRIBUTOR`. В открытом репозитории иначе любой мог бы тратить минуты Actions и лимит модели.
 - **Боты.** Условия `sender.type != 'Bot'` и `comment.user.type != 'Bot'` не дают агенту отвечать на свой же ответ и не запускают триаж на issue от release-please/Dependabot.
 - **Форки.** PR из недоверенных форков не получают секреты репозитория; агент не сможет потратить `OPENCODE_API_KEY` или писать токеном.
-- **Тайм-ауты.** У заданий заданы `timeout-minutes`: 15 для комментария, триажа и ревью, 20 для аудита.
+- **Тайм-ауты.** У заданий заданы `timeout-minutes`: 15 для комментария, триажа и ревью, 10 для сбора отчёта аудита и 20 для запуска агента аудита.
 - **Параллельность.** У комментария, триажа и ревью `cancel-in-progress: true`; у аудита — `false`, чтобы ручной запуск не дублировал плановый.
 - **`id-token: write`.** Присутствует во всех workflow. В текущем token-режиме (`use_github_token: true`) OIDC-обмен не выполняется, но permission уже готов для стандартного режима.
 - **`persist-credentials: false`.** Стоит у всех `actions/checkout`: токен раннера не остаётся в `.git/config`. В `opencode.yml` push настраивается отдельным inline `credential.helper`, который берёт токен из `env` в момент git-операции.
@@ -159,7 +169,7 @@ GitHub App на репозиторий **не установлен**. Вмест
 
 1. Создайте API-ключ в [OpenCode Console](https://opencode.ai/console): войдите, добавьте кредиты и создайте ключ для внешнего клиента. Затем в GitHub откройте **Settings → Secrets and variables → Actions → New repository secret**, имя — `OPENCODE_API_KEY`, значение — созданный ключ. Ключ нужен и для бесплатной модели `opencode/deepseek-v4.1-flash-free`; доступа из учебного окружения OpenCode недостаточно, потому что GitHub Actions не может использовать вашу локальную сессию.
 2. По желанию добавьте `OPENCODE_GITHUB_TOKEN` — fine-grained PAT с `Contents: write`, `Pull requests: write`, `Issues: write`, чтобы работали цепочки и действия от вашего имени.
-3. По желанию задайте переменные `OPENCODE_MODEL`, `OPENCODE_REVIEW_MODEL`, `OPENCODE_AUDIT_MODEL`; по умолчанию используется `opencode/deepseek-v4.1-flash-free`. Предел авторевью на PR задаёт `OPENCODE_REVIEW_MAX_RUNS` (по умолчанию `3`).
+3. По желанию задайте переменные `OPENCODE_MODEL`, `OPENCODE_REVIEW_MODEL`, `OPENCODE_AUDIT_MODEL`; по умолчанию используется `opencode/deepseek-v4.1-flash-free`. Предел авторевью на PR задаёт `OPENCODE_REVIEW_MAX_RUNS` (по умолчанию `3`). Для аудита задайте переменную `APP_URL` с адресом приложения; если она не задана, используется `https://calendar-qm49.onrender.com`.
 4. Без `OPENCODE_API_KEY` workflow завершаются с предупреждением и ничего не меняют.
 
 Если в Actions появляется `Model access is disabled`, включите модель в OpenCode Console → **Models** или задайте `OPENCODE_MODEL` / `OPENCODE_REVIEW_MODEL` / `OPENCODE_AUDIT_MODEL` на доступную.
@@ -256,7 +266,7 @@ docs/             требования, спецификация, ADR
 REVIEW.md         критерии независимого ревью
 .github/          workflow, шаблон PR
 .opencode/agents/ проектные агенты
-scripts/          скрипты лимита и тестов лимита авторевью
+scripts/          скрипты аудита, лимита и теста лимита авторевью
 ```
 
 ## Статус
