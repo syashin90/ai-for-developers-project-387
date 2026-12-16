@@ -1,12 +1,13 @@
-# Scheduled repository audit.
+# Scheduled and manual public-app audit.
 #
-# Runs once a week and on demand from the Actions tab. The agent reads the
-# repository and files at most one new issue; it never edits code.
+# collect: reads the APP_URL repository variable, fetches public endpoints and
+# saves audit-report/{summary.md,health.json}; uploaded as artifact `audit-report`.
+# audit: downloads the report, passes it to the independent audit agent with
+# instructions to search all existing issues, create at most one new issue and
+# save the decision to audit-report/agent.md (uploaded as `audit-agent-report`).
 #
-# Token mode (`use_github_token: true`) keeps the audit working without the
-# OpenCode GitHub App. `contents: read` is enough because nothing is committed;
-# `id-token: write` is kept for the standard OIDC mode. Checkout never persists
-# the runner token.
+# Runs weekly (Monday 09:00 UTC) and via workflow_dispatch. Token mode; no
+# commits or pull requests are created; timeout and concurrency are bounded.
 
 name: OpenCode audit
 
@@ -20,10 +21,49 @@ permissions:
   issues: write
   id-token: write
 
+concurrency:
+  group: opencode-audit
+  cancel-in-progress: false
+
 jobs:
+  collect:
+    name: Collect public app report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check APP_URL variable
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::error::APP_URL repository variable is not set (Settings → Secrets and variables → Actions → Variables)"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Collect audit report
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: python3 scripts/audit-public-app.py
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: audit-report/
+          if-no-files-found: error
+          retention-days: 30
+
   audit:
-    # `schedule` has no bot sender. For manual runs, ignore bots and the agent
-    # itself so a dispatch cannot loop through the API.
+    name: Run audit agent
+    needs: collect
     if: >-
       github.event_name == 'schedule' ||
       (
@@ -37,9 +77,6 @@ jobs:
       contents: read
       issues: write
       id-token: write
-    concurrency:
-      group: opencode-audit
-      cancel-in-progress: false
     steps:
       - name: Check OpenCode secret
         id: key
@@ -60,6 +97,13 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Download audit report
+        if: steps.key.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: audit-report
+          path: audit-report
+
       - name: Run OpenCode audit
         if: steps.key.outputs.enabled == 'true'
         uses: anomalyco/opencode/github@latest
@@ -73,9 +117,43 @@ jobs:
           use_github_token: true
           share: false
           prompt: |
-            Проведи плановый аудит репозитория. Сначала проверь открытые issues,
-            чтобы не создать дубликат. Если нашёл новую подтверждённую проблему,
-            создай ровно один issue с доказательством и предложенным шагом.
-            В начале тела поставь маркер <!-- opencode-triaged -->.
-            Если новых находок нет, ничего не создавай и коротко отчитайся.
-            Не меняй код.
+            Прочитай отчёт сбора данных `audit-report/summary.md` и
+            `audit-report/health.json`. Проверь находки из отчёта и репозиторий
+            по правилам проекта из `AGENTS.md` и `REVIEW.md`.
+
+            Перед решением найди все существующие задачи:
+            `gh issue list --state all --limit 100 --json number,title,body,state,url`.
+            Проверь, не заведена ли уже такая находка в открытом или закрытом issue.
+            Если находка уже есть — не создавай дубликат, сошлись на существующий issue.
+            Если находка новая — создай ровно один issue через `gh issue create`:
+            заголовок, доказательство из отчёта (URL/заголовки/проверка), ожидаемое
+            поведение и следующий шаг. Начни тело issue с маркера
+            `<!-- opencode-triaged -->` и поставь метку `needs-triage`.
+
+            Итог работы обязательно сохрани в `audit-report/agent.md`: что проверено,
+            какие находки были в отчёте, какие существующие issues найдены, создан ли
+            новый issue и ссылка на него, либо причина, по которой issue не создавался.
+            Не меняй код приложения, не создавай коммиты и pull request.
+            Единственный файл, который можно писать, — `audit-report/agent.md`.
+
+      - name: Publish agent report to step summary
+        if: always()
+        run: |
+          if [ -f audit-report/agent.md ]; then
+            {
+              echo "## Результат аудита"
+              echo
+              cat audit-report/agent.md
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "audit-report/agent.md не создан агентом" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload agent report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-agent-report
+          path: audit-report/agent.md
+          if-no-files-found: ignore
+          retention-days: 30

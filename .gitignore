@@ -12,3 +12,4 @@ node_modules/
 .mise.*.local.toml
 test-results/
 playwright-report/
+audit-report/
