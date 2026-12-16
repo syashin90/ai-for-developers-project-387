@@ -98,7 +98,7 @@ jobs:
 
       - name: Run OpenCode audit
         if: steps.key.outputs.enabled == 'true'
-        uses: anomalyco/opencode/github@latest
+        uses: ./.github/actions/opencode
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
