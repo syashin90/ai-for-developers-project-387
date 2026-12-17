@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.4](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.1.3...v1.1.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* **security:** add baseline security headers ([7b428ff](https://github.com/syashin90/ai-for-developers-project-387/commit/7b428ff66f988246ddcdba3832a374dcbe51b34c))
+* **security:** add baseline security headers ([e2b30e7](https://github.com/syashin90/ai-for-developers-project-387/commit/e2b30e7aa662e485b7f4bba0215ca42d1af358c0)), closes [#18](https://github.com/syashin90/ai-for-developers-project-387/issues/18)
+
 ## [1.1.3](https://github.com/syashin90/ai-for-developers-project-387/compare/v1.1.2...v1.1.3) (2026-12-16)
 
 
